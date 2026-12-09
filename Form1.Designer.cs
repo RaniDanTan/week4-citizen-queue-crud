@@ -1,4 +1,7 @@
-﻿namespace Week4_CitizenQueue_Crud
+﻿using System;
+using System.Windows.Forms;
+
+namespace Week4_CitizenQueue_Crud
 {
     partial class Form1
     {
@@ -10,6 +13,7 @@
         private Button btnUpdate;
         private Button btnDelete;
         private Button btnRefresh;
+        private Button btnExportCsv;
         private DataGridView dgvQueue;
         private Label lblName;
         private Label lblService;
@@ -40,6 +44,7 @@
             btnUpdate = new Button { Text = "Update", Left = 380, Top = 53, Width = 90 };
             btnDelete = new Button { Text = "Delete", Left = 480, Top = 18, Width = 90 };
             btnRefresh = new Button { Text = "Refresh", Left = 480, Top = 53, Width = 90 };
+            btnExportCsv = new Button { Text = "Export CSV", Left = 380, Top = 88, Width = 190 };
 
             dgvQueue = new DataGridView
             {
@@ -60,6 +65,7 @@
             btnUpdate.Click += btnUpdate_Click;
             btnDelete.Click += btnDelete_Click;
             btnRefresh.Click += (s, e) => LoadQueueGrid();
+            btnExportCsv.Click += btnExportCsv_Click;
             dgvQueue.SelectionChanged += dgvQueue_SelectionChanged;
 
             ClientSize = new System.Drawing.Size(680, 410);
@@ -68,7 +74,7 @@
             {
                 lblName, txtCitizenName, lblService, txtServiceType,
                 lblPriority, txtPriorityLevel, btnSave, btnUpdate,
-                btnDelete, btnRefresh, dgvQueue, lblStatus
+                btnDelete, btnRefresh, btnExportCsv, dgvQueue, lblStatus
             });
         }
     }

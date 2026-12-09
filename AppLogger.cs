@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
 
@@ -6,46 +7,102 @@ namespace Week4_CitizenQueue_Crud
 {
     public static class AppLogger
     {
-        public static string GetAppFolder()
+        private static readonly string AppFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Week4_CitizenQueue_Crud");
+
+        private static readonly string LogFilePath = Path.Combine(AppFolder, "app.log");
+        private static readonly string SettingsFilePath = Path.Combine(AppFolder, "settings.txt");
+
+        public static void Log(string level, string message)
         {
-            string folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "Week4_CitizenQueue_Crud");
-            Directory.CreateDirectory(folder);
-            return folder;
+            try
+            {
+                Directory.CreateDirectory(AppFolder);
+                string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {level} | v{Application.ProductVersion} | {message}{Environment.NewLine}";
+                File.AppendAllText(LogFilePath, line);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                MessageBox.Show("Unable to write to the log folder due to permission settings.", "Log Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (IOException)
+            {
+                MessageBox.Show("Unable to write to the log file right now.", "Log Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         public static void SaveSetting(string key, string value)
         {
             try
             {
-                string path = Path.Combine(GetAppFolder(), "settings.txt");
-                File.WriteAllText(path, $"{key}={value}");
+                Directory.CreateDirectory(AppFolder);
+
+                var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (File.Exists(SettingsFilePath))
+                {
+                    foreach (string rawLine in File.ReadAllLines(SettingsFilePath))
+                    {
+                        int idx = rawLine.IndexOf('=');
+                        if (idx > 0)
+                        {
+                            map[rawLine[..idx].Trim()] = rawLine[(idx + 1)..].Trim();
+                        }
+                    }
+                }
+
+                map[key] = value ?? string.Empty;
+
+                var output = new List<string>();
+                foreach (var pair in map)
+                {
+                    output.Add($"{pair.Key}={pair.Value}");
+                }
+
+                File.WriteAllLines(SettingsFilePath, output);
+                Log("INFO", $"Saved setting '{key}' to AppData.");
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
-                Log("ERROR", $"Access denied saving setting: {ex.Message}");
-                MessageBox.Show("Permission denied while saving settings.");
+                Log("ERROR", $"Permission denied while saving setting '{key}'.");
+                MessageBox.Show("Unable to save settings due to folder permissions.", "Settings Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            catch (IOException ex)
+            catch (IOException)
             {
-                Log("ERROR", $"I/O error saving setting: {ex.Message}");
-                MessageBox.Show("Unable to save settings file.");
+                Log("ERROR", $"I/O error while saving setting '{key}'.");
+                MessageBox.Show("Unable to save settings file right now.", "Settings Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
-        public static void Log(string level, string message)
+        public static string LoadSetting(string key, string defaultValue = "")
         {
             try
             {
-                string logPath = Path.Combine(GetAppFolder(), "app.log");
-                string line = $"{DateTime.Now:s} [{level}] v{Application.ProductVersion} {message}{Environment.NewLine}";
-                File.AppendAllText(logPath, line);
+                Directory.CreateDirectory(AppFolder);
+                if (!File.Exists(SettingsFilePath))
+                    return defaultValue;
+
+                foreach (string rawLine in File.ReadAllLines(SettingsFilePath))
+                {
+                    int idx = rawLine.IndexOf('=');
+                    if (idx > 0 && rawLine[..idx].Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return rawLine[(idx + 1)..].Trim();
+                    }
+                }
             }
-            catch
+            catch (UnauthorizedAccessException)
             {
-                
+                Log("ERROR", $"Permission denied while reading setting '{key}'.");
+                MessageBox.Show("Unable to read settings due to folder permissions.", "Settings Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            catch (IOException)
+            {
+                Log("ERROR", $"I/O error while reading setting '{key}'.");
+                MessageBox.Show("Unable to read settings file right now.", "Settings Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            return defaultValue;
         }
     }
 }

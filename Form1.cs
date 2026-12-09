@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 
@@ -125,6 +126,16 @@ namespace Week4_CitizenQueue_Crud
             }
         }
 
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
+            LoadQueueGrid();
+        }
+
+        private void btnExportCsv_Click(object sender, EventArgs e)
+        {
+            ExportGridToCsv();
+        }
+
         private void dgvQueue_SelectionChanged(object sender, EventArgs e)
         {
             if (dgvQueue.CurrentRow == null || dgvQueue.CurrentRow.IsNewRow) return;
@@ -149,7 +160,7 @@ namespace Week4_CitizenQueue_Crud
             {
                 static string Csv(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
 
-                using var writer = new StreamWriter(sfd.FileName);
+                using var writer = new StreamWriter(sfd.FileName, false, new UTF8Encoding(true));
                 writer.WriteLine($"Citizen Queue Report - Generated {DateTime.Now:yyyy-MM-dd HH:mm}");
                 writer.WriteLine("QueueId,CitizenName,ServiceType,PriorityLevel");
 
@@ -163,7 +174,19 @@ namespace Week4_CitizenQueue_Crud
                     writer.WriteLine($"{c0},{c1},{c2},{c3}");
                 }
 
+                AppLogger.Log("INFO", $"User '{_currentUser}' exported CSV report to '{sfd.FileName}'.");
+                lblStatus.Text = "CSV exported.";
                 MessageBox.Show("CSV report exported successfully.");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                AppLogger.Log("ERROR", $"CSV export access denied: {ex.Message}");
+                MessageBox.Show("Unable to save CSV file due to folder permissions.");
+            }
+            catch (IOException ex)
+            {
+                AppLogger.Log("ERROR", $"CSV export IO error: {ex.Message}");
+                MessageBox.Show("Unable to write CSV file right now.");
             }
             catch (Exception ex)
             {
