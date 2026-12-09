@@ -1,4 +1,3 @@
-@'
 # Week 7-8 Task Board & Verification Plan (Week4_CitizenQueue_Crud)
 
 ## Task Board (Backlog | Doing | Review | Done)
