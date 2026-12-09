@@ -1,13 +1,16 @@
-# Week 4 & 5 - Citizen Queue CRUD System (BSIT ITELEC2)
-**Student:** Rani Dan D. Tan | **Section:** BSIT 3.5 | **Instructor:** Edward James Y. Gradeda
+# Week4_CitizenQueue_Crud — Citizen Queue Management System
 
-## Prerequisites
-- .NET 10 SDK (Windows Forms)
-- SQL Server Express (`.\SQLEXPRESS`)
+## 1. System Overview
+A C# Windows Forms (`net10.0-windows`) desktop application connected to Microsoft SQL Server Express (`.\SQLEXPRESS`, database `Week4_CitizenQueue_Test`) for managing citizen service queue entries with modal authentication, salted PBKDF2 password verification, parameterized CRUD operations, CSV export, and local AppData logging.
 
-## Database Setup
-1. Run `setup_queue.sql` on `.\SQLEXPRESS` to create `Week4_CitizenQueue_Test` and `dbo.QueueItems` (with `PriorityLevel` between 1 and 4 and baseline records).
+## 2. Prerequisites
+- Windows OS with .NET SDK supporting `net10.0-windows`
+- Microsoft SQL Server Express (`.\SQLEXPRESS`) and `sqlcmd` (optional for CLI setup)
+- NuGet package: `Microsoft.Data.SqlClient` (`8.0.0`)
+- Git and GitHub access to `https://github.com/RaniDanTan/week4-citizen-queue-crud.git`
 
-## How to Run
-1. Open terminal in the `Week4_CitizenQueue_Crud` folder.
-2. Run `dotnet build` then `dotnet run`.
+## 3. Installation and Database Setup
+1. Clone the repository:
+   ```powershell
+   git clone [https://github.com/RaniDanTan/week4-citizen-queue-crud.git](https://github.com/RaniDanTan/week4-citizen-queue-crud.git)
+   cd week4-citizen-queue-crud
