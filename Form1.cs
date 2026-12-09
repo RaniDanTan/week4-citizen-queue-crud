@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 
 namespace Week4_CitizenQueue_Crud
@@ -7,10 +10,19 @@ namespace Week4_CitizenQueue_Crud
         private readonly QueueRepository _repository = new(
             @"Server=.\SQLEXPRESS;Database=Week4_CitizenQueue_Test;Trusted_Connection=True;TrustServerCertificate=True;");
 
+        private readonly string _currentUser = "";
+
         public Form1()
         {
             InitializeComponent();
             LoadQueueGrid();
+        }
+
+        public Form1(string currentUser) : this()
+        {
+            _currentUser = currentUser;
+            this.Text = $"Week 4 - Citizen Queue CRUD (User: {_currentUser} | v{Application.ProductVersion})";
+            AppLogger.SaveSetting("lastUser", _currentUser);
         }
 
         private void LoadQueueGrid()
@@ -20,110 +32,10 @@ namespace Week4_CitizenQueue_Crud
                 dgvQueue.DataSource = _repository.GetAll();
                 lblStatus.Text = "Queue loaded.";
             }
-            catch (SqlException)
+            catch (Exception ex)
             {
-                MessageBox.Show("Unable to connect to the database.", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private bool TryValidateInputs(out string name, out string service, out int priority)
-        {
-            name = txtCitizenName.Text.Trim();
-            service = txtServiceType.Text.Trim();
-            priority = 0;
-
-            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(service))
-            {
-                MessageBox.Show("Citizen Name and Service Type are required.", "Validation Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            if (!int.TryParse(txtPriorityLevel.Text.Trim(), out priority) || priority < 1 || priority > 4)
-            {
-                MessageBox.Show("Priority Level must be a whole number from 1 to 4.", "Validation Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            return true;
-        }
-
-        private void btnSave_Click(object? sender, EventArgs e)
-        {
-            if (!TryValidateInputs(out string name, out string service, out int priority))
-            {
-                return;
-            }
-
-            try
-            {
-                _repository.Add(name, service, priority);
-                LoadQueueGrid();
-                ClearInputs();
-                lblStatus.Text = $"Added {name}.";
-            }
-            catch (SqlException)
-            {
-                MessageBox.Show("A database error occurred while saving the record.", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void btnUpdate_Click(object? sender, EventArgs e)
-        {
-            if (dgvQueue.CurrentRow?.DataBoundItem is not QueueItem selected)
-            {
-                MessageBox.Show("Select a row first before updating.", "Selection Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (!TryValidateInputs(out string name, out string service, out int priority))
-            {
-                return;
-            }
-
-            try
-            {
-                if (_repository.Update(selected.QueueId, name, service, priority) > 0)
-                {
-                    LoadQueueGrid();
-                    lblStatus.Text = $"Updated QueueId {selected.QueueId}.";
-                }
-            }
-            catch (SqlException)
-            {
-                MessageBox.Show("A database error occurred while updating the record.", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void btnDelete_Click(object? sender, EventArgs e)
-        {
-            if (dgvQueue.CurrentRow?.DataBoundItem is not QueueItem selected)
-            {
-                MessageBox.Show("Select a row first before deleting.", "Selection Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                if (_repository.Delete(selected.QueueId) > 0)
-                {
-                    LoadQueueGrid();
-                    ClearInputs();
-                    lblStatus.Text = $"Deleted QueueId {selected.QueueId}.";
-                }
-            }
-            catch (SqlException)
-            {
-                MessageBox.Show("A database error occurred while deleting the record.", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void dgvQueue_SelectionChanged(object? sender, EventArgs e)
-        {
-            if (dgvQueue.CurrentRow?.DataBoundItem is QueueItem selected)
-            {
-                txtCitizenName.Text = selected.CitizenName;
-                txtServiceType.Text = selected.ServiceType;
-                txtPriorityLevel.Text = selected.PriorityLevel.ToString();
+                AppLogger.Log("ERROR", $"Failed to load queue: {ex.Message}");
+                lblStatus.Text = "Unable to load queue.";
             }
         }
 
@@ -132,6 +44,132 @@ namespace Week4_CitizenQueue_Crud
             txtCitizenName.Clear();
             txtServiceType.Clear();
             txtPriorityLevel.Clear();
+        }
+
+        private void btnSave_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!int.TryParse(txtPriorityLevel.Text.Trim(), out int priority))
+                {
+                    MessageBox.Show("Priority level must be a valid number.");
+                    return;
+                }
+
+                _repository.Add(
+                    txtCitizenName.Text.Trim(),
+                    txtServiceType.Text.Trim(),
+                    priority);
+
+                AppLogger.Log("INFO", $"User '{_currentUser}' added queue item for '{txtCitizenName.Text.Trim()}'.");
+                ClearInputs();
+                LoadQueueGrid();
+                lblStatus.Text = "Record saved.";
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("ERROR", $"Save failed: {ex.Message}");
+                MessageBox.Show("Unable to save record right now.");
+            }
+        }
+
+        private void btnUpdate_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (dgvQueue.CurrentRow == null) return;
+                int id = Convert.ToInt32(dgvQueue.CurrentRow.Cells[0].Value);
+
+                if (!int.TryParse(txtPriorityLevel.Text.Trim(), out int priority))
+                {
+                    MessageBox.Show("Priority level must be a valid number.");
+                    return;
+                }
+
+                _repository.Update(
+                    id,
+                    txtCitizenName.Text.Trim(),
+                    txtServiceType.Text.Trim(),
+                    priority);
+
+                AppLogger.Log("INFO", $"User '{_currentUser}' updated QueueId {id}.");
+                ClearInputs();
+                LoadQueueGrid();
+                lblStatus.Text = "Record updated.";
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("ERROR", $"Update failed: {ex.Message}");
+                MessageBox.Show("Unable to update record right now.");
+            }
+        }
+
+        private void btnDelete_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (dgvQueue.CurrentRow == null) return;
+                int id = Convert.ToInt32(dgvQueue.CurrentRow.Cells[0].Value);
+
+                _repository.Delete(id);
+
+                AppLogger.Log("INFO", $"User '{_currentUser}' deleted QueueId {id}.");
+                ClearInputs();
+                LoadQueueGrid();
+                lblStatus.Text = "Record deleted.";
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("ERROR", $"Delete failed: {ex.Message}");
+                MessageBox.Show("Unable to delete record right now.");
+            }
+        }
+
+        private void dgvQueue_SelectionChanged(object sender, EventArgs e)
+        {
+            if (dgvQueue.CurrentRow == null || dgvQueue.CurrentRow.IsNewRow) return;
+
+            txtCitizenName.Text = dgvQueue.CurrentRow.Cells[1].Value?.ToString() ?? "";
+            txtServiceType.Text = dgvQueue.CurrentRow.Cells[2].Value?.ToString() ?? "";
+            txtPriorityLevel.Text = dgvQueue.CurrentRow.Cells[3].Value?.ToString() ?? "";
+        }
+
+        private void ExportGridToCsv()
+        {
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "CSV files (*.csv)|*.csv",
+                FileName = "QueueReport.csv"
+            };
+
+            if (sfd.ShowDialog() != DialogResult.OK)
+                return;
+
+            try
+            {
+                static string Csv(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
+
+                using var writer = new StreamWriter(sfd.FileName);
+                writer.WriteLine($"Citizen Queue Report - Generated {DateTime.Now:yyyy-MM-dd HH:mm}");
+                writer.WriteLine("QueueId,CitizenName,ServiceType,PriorityLevel");
+
+                foreach (DataGridViewRow row in dgvQueue.Rows)
+                {
+                    if (row.IsNewRow) continue;
+                    string c0 = Csv(row.Cells[0].Value?.ToString() ?? "");
+                    string c1 = Csv(row.Cells[1].Value?.ToString() ?? "");
+                    string c2 = Csv(row.Cells[2].Value?.ToString() ?? "");
+                    string c3 = Csv(row.Cells[3].Value?.ToString() ?? "");
+                    writer.WriteLine($"{c0},{c1},{c2},{c3}");
+                }
+
+                MessageBox.Show("CSV report exported successfully.");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Log("ERROR", $"CSV export failed: {ex.Message}");
+                MessageBox.Show("Unable to export CSV report right now.");
+            }
         }
     }
 }
