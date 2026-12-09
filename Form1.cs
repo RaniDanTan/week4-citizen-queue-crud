@@ -147,6 +147,12 @@ namespace Week4_CitizenQueue_Crud
 
         private void ExportGridToCsv()
         {
+            if (dgvQueue.Rows.Count == 0)
+            {
+                MessageBox.Show("Walang record sa table para i-export.");
+                return;
+            }
+
             using var sfd = new SaveFileDialog
             {
                 Filter = "CSV files (*.csv)|*.csv",
@@ -158,25 +164,30 @@ namespace Week4_CitizenQueue_Crud
 
             try
             {
-                static string Csv(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
+                static string Csv(string? s) => "\"" + (s ?? string.Empty).Replace("\"", "\"\"") + "\"";
 
                 using var writer = new StreamWriter(sfd.FileName, false, new UTF8Encoding(true));
                 writer.WriteLine($"Citizen Queue Report - Generated {DateTime.Now:yyyy-MM-dd HH:mm}");
                 writer.WriteLine("QueueId,CitizenName,ServiceType,PriorityLevel");
 
+                int exportedRows = 0;
+
                 foreach (DataGridViewRow row in dgvQueue.Rows)
                 {
                     if (row.IsNewRow) continue;
-                    string c0 = Csv(row.Cells[0].Value?.ToString() ?? "");
-                    string c1 = Csv(row.Cells[1].Value?.ToString() ?? "");
-                    string c2 = Csv(row.Cells[2].Value?.ToString() ?? "");
-                    string c3 = Csv(row.Cells[3].Value?.ToString() ?? "");
+
+                    string c0 = Csv(row.Cells.Count > 0 ? row.Cells[0].Value?.ToString() : "");
+                    string c1 = Csv(row.Cells.Count > 1 ? row.Cells[1].Value?.ToString() : "");
+                    string c2 = Csv(row.Cells.Count > 2 ? row.Cells[2].Value?.ToString() : "");
+                    string c3 = Csv(row.Cells.Count > 3 ? row.Cells[3].Value?.ToString() : "");
+
                     writer.WriteLine($"{c0},{c1},{c2},{c3}");
+                    exportedRows++;
                 }
 
-                AppLogger.Log("INFO", $"User '{_currentUser}' exported CSV report to '{sfd.FileName}'.");
-                lblStatus.Text = "CSV exported.";
-                MessageBox.Show("CSV report exported successfully.");
+                AppLogger.Log("INFO", $"User '{_currentUser}' exported {exportedRows} rows to '{sfd.FileName}'.");
+                lblStatus.Text = $"CSV exported ({exportedRows} rows).";
+                MessageBox.Show($"CSV report exported successfully ({exportedRows} rows).");
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -186,7 +197,7 @@ namespace Week4_CitizenQueue_Crud
             catch (IOException ex)
             {
                 AppLogger.Log("ERROR", $"CSV export IO error: {ex.Message}");
-                MessageBox.Show("Unable to write CSV file right now.");
+                MessageBox.Show("Unable to write CSV file right now. Isara muna ang file sa Excel kung nakabukas.");
             }
             catch (Exception ex)
             {
